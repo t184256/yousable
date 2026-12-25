@@ -9,8 +9,6 @@ import time
 
 import setproctitle
 
-_mp_fork = multiprocessing.get_context('fork')  # pickling-free fork
-
 _proctitlebase = None
 _sleeptimer = None
 _sleepreason = None
@@ -79,14 +77,16 @@ def _sleep(base, variance, sleepreason):
     _sleeptimer = _sleepreason = None
 
 
+def _run_named(name, target, args):  # module-level for pickleability
+    global _proctitlebase, _children
+    _children = []
+    _proctitlebase = name
+    proctitle('starting...')
+    return target(*args)
+
+
 def start_process(name, target, *args):
-    def target_(*a):
-        global _proctitlebase, _children
-        _children = []
-        _proctitlebase = name
-        proctitle('starting...')
-        return target(*a)
-    p = _mp_fork.Process(target=target_, args=args)
+    p = multiprocessing.Process(target=_run_named, args=(name, target, args))
     p.start()
     _children.append(p)
     return p

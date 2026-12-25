@@ -33,8 +33,12 @@ def _download_enabled(config, profile):
     return True
 
 
-def stream_then_download(config, feed, entry_info, entry_pathogen,
-                         profile, video):
+def stream_then_download(config, feed, entry_info, profile, video):
+    entry_id = entry_info['id']
+
+    def entry_pathogen(d, *r):  # rebuilt because it's not pickleable
+        return os.path.join(config['paths'][d], feed, entry_id, *r)
+
     stream(config, feed, entry_info, entry_pathogen, profile, video)
     if _download_enabled(config, profile):
         time.sleep(900)
@@ -144,8 +148,7 @@ def download_feed(config, feed_name):
                         video = config['profiles'][profile]['video']
                         start_process(f'stream_then_dl {e["id"]} {profile}',
                                       stream_then_download,
-                                      config, feed_name,
-                                      e, entry_pathogen,
+                                      config, feed_name, e,
                                       profile, video)
                 else:
                     download(config, feed_name, entry_pathogen, profile,
