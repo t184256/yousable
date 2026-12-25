@@ -9,6 +9,8 @@ import time
 
 import setproctitle
 
+_mp_fork = multiprocessing.get_context('fork')  # pickling-free fork
+
 _proctitlebase = None
 _sleeptimer = None
 _sleepreason = None
@@ -84,7 +86,7 @@ def start_process(name, target, *args):
         _proctitlebase = name
         proctitle('starting...')
         return target(*a)
-    p = multiprocessing.Process(target=target_, args=args)
+    p = _mp_fork.Process(target=target_, args=args)
     p.start()
     _children.append(p)
     return p
